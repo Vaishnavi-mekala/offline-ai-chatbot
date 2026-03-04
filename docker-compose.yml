@@ -1,0 +1,34 @@
+version: '3.8'
+
+services:
+  # The AI Engine (Ollama)
+  model:
+    image: ollama/ollama:latest
+    container_name: ai-model-engine
+    volumes:
+      - ollama_storage:/root/.ollama
+    restart: always
+    # If you have an NVIDIA GPU, uncomment the lines below to use it
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1
+    #           capabilities: [gpu]
+
+  # The Service Layer (FastAPI)
+  api:
+    build: .
+    container_name: ai-api-gateway
+    ports:
+      - "8000:8000"
+    environment:
+      - OLLAMA_HOST=http://model:11434
+      - MODEL_NAME=phi3
+    depends_on:
+      - model
+    restart: always
+
+volumes:
+  ollama_storage:

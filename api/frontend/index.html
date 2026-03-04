@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Offline AI Dashboard</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #1a1a1a; color: white; margin: 0; display: flex; flex-direction: column; height: 100vh; }
+        .header { background: #2d2d2d; padding: 15px; text-align: center; border-bottom: 2px solid #444; }
+        #chat-window { flex-grow: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; }
+        .msg { margin: 10px; padding: 12px; border-radius: 10px; max-width: 70%; line-height: 1.4; }
+        .user-msg { background: #007bff; align-self: flex-end; color: white; }
+        .ai-msg { background: #444; align-self: flex-start; }
+        .input-area { background: #2d2d2d; padding: 20px; display: flex; gap: 10px; }
+        input { flex-grow: 1; padding: 12px; border-radius: 5px; border: none; background: #444; color: white; }
+        button { padding: 10px 20px; background: #28a745; border: none; color: white; border-radius: 5px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div class="header"><h1>🧠 Private Offline AI</h1></div>
+    <div id="chat-window"></div>
+    <div class="input-area">
+        <input type="text" id="user-input" placeholder="Type your message here...">
+        <button onclick="askAI()">Send</button>
+    </div>
+
+    <script>
+        async function askAI() {
+            const input = document.getElementById('user-input');
+            const window = document.getElementById('chat-window');
+            if (!input.value) return;
+
+            // Display user message
+            window.innerHTML += `<div class="msg user-msg">${input.value}</div>`;
+            const userText = input.value;
+            input.value = '';
+
+            try {
+                const response = await fetch('http://localhost:8000/chat', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({prompt: userText})
+                });
+                const data = await response.json();
+                window.innerHTML += `<div class="msg ai-msg">${data.response}</div>`;
+            } catch (err) {
+                window.innerHTML += `<div class="msg ai-msg" style="color: red;">Error: Connection failed.</div>`;
+            }
+            window.scrollTop = window.scrollHeight;
+        }
+    </script>
+</body>
+</html>

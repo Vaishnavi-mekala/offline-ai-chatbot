@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Private AI Dashboard</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --bg: #0d1117;
+            --sidebar: #161b22;
+            --text: #c9d1d9;
+            --user-bubble: #21262d;
+            --ai-bubble: #1f2937;
+            --accent: #238636;
+            --border: #30363d;
+        }
+
+        body {
+            font-family: -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            margin: 0;
+            display: flex;
+            height: 100vh;
+        }
+
+        /* Sidebar for identity */
+        .sidebar {
+            width: 240px;
+            background: var(--sidebar);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+        }
+
+        .main-chat {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #chat-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* Message Styling with Symbols */
+        .msg {
+            max-width: 80%;
+            padding: 15px;
+            border-radius: 12px;
+            line-height: 1.6;
+            position: relative;
+        }
+
+        .msg-header {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #8b949e;
+        }
+
+        .user { align-self: flex-end; background: var(--user-bubble); border: 1px solid var(--border); }
+        .ai { align-self: flex-start; background: var(--ai-bubble); border: 1px solid #23863644; }
+
+        /* Code Block Styling */
+        pre { background: #000 !important; padding: 15px; border-radius: 8px; overflow-x: auto; border: 1px solid var(--border); }
+
+        .input-area {
+            padding: 25px;
+            background: var(--bg);
+            border-top: 1px solid var(--border);
+            display: flex;
+            gap: 12px;
+        }
+
+        input {
+            flex: 1;
+            background: #161b22;
+            border: 1px solid var(--border);
+            color: white;
+            padding: 14px;
+            border-radius: 8px;
+            font-size: 1rem;
+        }
+
+        button {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 0 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        button:hover { background: #2ea043; }
+
+        .loading-dots { font-style: italic; color: var(--accent); font-size: 0.9rem; }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <h2 style="font-size: 1.2rem;"><i class="fas fa-brain"></i> Offline AI</h2>
+        <hr style="border: 0.5px solid var(--border); width: 100%;">
+        <p style="font-size: 0.8rem; color: #8b949e;">Status: <span style="color: #238636;">● Online</span></p>
+    </div>
+
+    <div class="main-chat">
+        <div id="chat-container"></div>
+        <div id="status-msg" style="margin-left: 30px;"></div>
+        <div class="input-area">
+            <input type="text" id="userInput" placeholder="Ask me anything..." onkeypress="if(event.key==='Enter') sendMessage()">
+            <button onclick="sendMessage()"><i class="fas fa-paper-plane"></i></button>
+        </div>
+    </div>
+
+    <script>
+        const chatBox = document.getElementById('chat-container');
+        const status = document.getElementById('status-msg');
+
+        async function sendMessage() {
+            const input = document.getElementById('userInput');
+            const prompt = input.value.trim();
+            if (!prompt) return;
+
+            addMessage('user', prompt);
+            input.value = '';
+            status.innerHTML = '<span class="loading-dots"><i class="fas fa-spinner fa-spin"></i> AI is generating...</span>';
+
+            try {
+                // IMPORTANT: If accessing from another device, replace localhost with your IP
+                const res = await fetch('http://localhost:8000/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ prompt: prompt })
+                });
+                const data = await res.json();
+                addMessage('ai', data.response);
+            } catch (e) {
+                addMessage('ai', '❌ **Connection Error:** Could not reach the API. Check Docker.');
+            } finally {
+                status.innerHTML = '';
+            }
+        }
+
+        function addMessage(role, text) {
+            const div = document.createElement('div');
+            div.className = `msg ${role}`;
+            
+            const icon = role === 'user' ? 'fa-user-circle' : 'fa-robot';
+            const name = role === 'user' ? 'You' : 'AI System';
+
+            div.innerHTML = `
+                <div class="msg-header"><i class="fas ${icon}"></i> ${name}</div>
+                <div class="content">${marked.parse(text)}</div>
+            `;
+            
+            chatBox.appendChild(div);
+            div.querySelectorAll('pre code').forEach((block) => hljs.highlightElement(block));
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+    </script>
+</body>
+</html>
